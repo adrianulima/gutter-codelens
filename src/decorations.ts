@@ -18,6 +18,15 @@ type TEditorState = {
 
 const editorsMap = new Map<TextEditor, TEditorState>();
 
+// Commands that language extensions attach to their "N references" CodeLens.
+// Some extensions wrap the built-in command in their own instead of using it directly.
+const referenceCommands = new Set([
+  "editor.action.showReferences",
+  "roslyn.client.peekReferences", // C# (ms-dotnettools.csharp)
+  "rust-analyzer.showReferences", // Rust (rust-analyzer)
+  "java.show.references", // Java (redhat.java)
+]);
+
 function getEditorStateByUri(uri: Uri) {
   for (const [key, value] of editorsMap.entries()) {
     if (key.document.uri.toString() === uri.toString()) {
@@ -100,7 +109,7 @@ export async function updateDecorationsForEditor(activeEditor: TextEditor) {
 
       let key = "lens";
       const isReferenceCommand =
-        l.command?.command === "editor.action.showReferences" ||
+        referenceCommands.has(l.command?.command ?? "") ||
         (l.command?.command === "" && l.command?.title.startsWith("0"));
 
       if (isReferenceCommand) {
